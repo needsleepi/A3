@@ -31,20 +31,10 @@ public:
                               dinhDang(hanMucNgay()) + ", da dung " + dinhDang(daDung) + ").");
         soDu -= tien;
         daDung += tien;
-    }
-
+    
     void hoanLaiTru(long long tien) {
         soDu += tien;
         daDung = daDung - tien;
         if (daDung < 0) daDung = 0;
     }
-
-    void truKhongHanMuc(long long tien) {
-        if (tien > soDu)
-            throw LoiNghiepVu("Vi " + ma + " khong du so du de hoan tac (con " + dinhDang(soDu) + ").");
-        soDu -= tien;
-    }
-
-    void sangNgayMoi() { daDung = 0; }
-};
 
