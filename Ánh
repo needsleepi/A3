@@ -1,0 +1,108 @@
+#include <iostream>
+#include <string>
+#include <vector>
+#include <stdexcept>
+#include <sstream>
+#include <algorithm>
+using namespace std;
+
+// 1. Phiếu báo lỗi
+struct LoiNghiepVu : runtime_error {
+    string ma;
+    LoiNghiepVu(string maLoi, string loi) : runtime_error(loi), ma(maLoi) {}
+};
+
+// 2. Làm đẹp tiền: 1200000 -> "1.200.000 VND"
+string dinhDang(long long tien) {
+    string s = to_string(llabs(tien)), kq;
+    int dem = 0;
+    for (int i = (int)s.size() - 1; i >= 0; --i) {
+        kq.push_back(s[i]);
+        if (++dem == 3 && i > 0) { kq.push_back('.'); dem = 0; }
+    }
+    if (tien < 0) kq.push_back('-');
+    reverse(kq.begin(), kq.end());
+    return kq + " VND";
+}
+
+// Đọc 1 dòng (tránh lỗi trôi lệnh)
+string docDong() {
+    string s;
+    getline(cin, s);
+    return s;
+}
+
+// Đọc chữ không được rỗng
+string docChuoi(string loiMoi) {
+    while (true) {
+        cout << loiMoi;
+        string s = docDong();
+        if (!s.empty()) return s;
+        cout << "Khong duoc de trong!\n";
+    }
+}
+
+// Đọc số trong khoảng [minV, maxV]
+int docLuaChon(string loiMoi, int minV, int maxV) {
+    while (true) {
+        cout << loiMoi;
+        stringstream ss(docDong());
+        int x; char thua;
+        if (ss >> x && !(ss >> thua) && x >= minV && x <= maxV) return x;
+        cout << "Nhap sai, chi chon " << minV << " - " << maxV << "!\n";
+    }
+}
+
+// Đọc số tiền
+long long docSoTien(string loiMoi) {
+    while (true) {
+        cout << loiMoi;
+        string s = docDong();
+        s.erase(remove(s.begin(), s.end(), '.'), s.end()); // bỏ dấu chấm nếu có
+        stringstream ss(s);
+        long long x; char thua;
+        if (ss >> x && !(ss >> thua) && x >= 0) return x;
+        cout << "So tien khong hop le!\n";
+    }
+}
+
+struct Vi { string ten; long long soDu; };
+vector<Vi> dsVi = {{"Vi ca nhan", 2500000}};
+
+// 3. In menu & chọn ví
+void hienMenu() {
+    cout << "\n1. Tao vi | 2. Nap | 3. Rut | 0. Thoat\n";
+}
+
+int chonVi() {
+    for (int i = 0; i < (int)dsVi.size(); ++i)
+        cout << i + 1 << ". " << dsVi[i].ten << " (" << dinhDang(dsVi[i].soDu) << ")\n";
+    return docLuaChon("Chon vi: ", 1, (int)dsVi.size()) - 1;
+}
+
+// 4. Chạy chính
+int main() {
+    while (true) {
+        hienMenu();
+        int chon = docLuaChon("Chon: ", 0, 3);
+        try {
+            if (chon == 0) break;
+            if (chon == 1) {
+                string ten = docChuoi("Ten vi: ");
+                long long soDu = docSoTien("So du dau: ");
+                dsVi.push_back({ten, soDu});
+            } else if (chon == 2) {
+                int i = chonVi();
+                dsVi[i].soDu += docSoTien("Tien nap: ");
+            } else if (chon == 3) {
+                int i = chonVi();
+                long long tien = docSoTien("Tien rut: ");
+                if (tien > dsVi[i].soDu) throw LoiNghiepVu("SO_DU", "Khong du tien!");
+                dsVi[i].soDu -= tien;
+            }
+        } catch (const LoiNghiepVu& e) {
+            cout << "Loi [" << e.ma << "]: " << e.what() << "\n";
+        }
+    }
+    return 0;
+}
