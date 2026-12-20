@@ -1,1 +1,50 @@
 
+class Vi {
+protected:
+    string ma, tenChu;
+    long long soDu;
+    long long daDung;   // tong rut + chuyen di trong ngay
+public:
+    Vi(const string& m, const string& chu) : ma(m), tenChu(chu), soDu(0), daDung(0) {}
+    virtual ~Vi() {}
+
+    virtual long long hanMucNgay() const = 0;
+    virtual string loai() const = 0;
+
+    const string& getChu() const { return tenChu; }
+    long long getSoDu() const { return soDu; }
+    long long getDaDung() const { return daDung; }
+
+    void nhan(long long tien) {
+        if (tien <= 0) throw LoiNghiepVu("So tien phai lon hon 0.");
+        if (soDu + tien > TRAN_SO_DU)
+            throw LoiNghiepVu("Vi " + ma + " vuot qua so du toi da cho phep.");
+        soDu += tien;
+    }
+
+    void truCoKiemTra(long long tien) {
+      
+        if (tien > soDu)
+            throw LoiNghiepVu("So du vi " + ma + " khong du (con " + dinhDang(soDu) + ").");
+        if (daDung + tien > hanMucNgay())
+            throw LoiNghiepVu("Vuot han muc ngay cua vi " + ma + " (han muc " +
+                              dinhDang(hanMucNgay()) + ", da dung " + dinhDang(daDung) + ").");
+        soDu -= tien;
+        daDung += tien;
+    }
+
+    void hoanLaiTru(long long tien) {
+        soDu += tien;
+        daDung = daDung - tien;
+        if (daDung < 0) daDung = 0;
+    }
+
+    void truKhongHanMuc(long long tien) {
+        if (tien > soDu)
+            throw LoiNghiepVu("Vi " + ma + " khong du so du de hoan tac (con " + dinhDang(soDu) + ").");
+        soDu -= tien;
+    }
+
+    void sangNgayMoi() { daDung = 0; }
+};
+
