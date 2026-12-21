@@ -6,7 +6,124 @@ private:
     // Vector dung de luu toan bo lich su
     vector<shared_ptr<GiaoDich>> danhSach;
 
+    int demStt;#include<bits/stdc++.h>
+using namespace std;
+
+
+int main() {
+	int n;
+	cin >> n;
+	long long a[1000005];
+	for (int i = 0; i < n; i++){
+		cin >> a[i];
+	}class LichSu {
+private:
+    // Stack dung de hoan tac giao dich gan nhat
+    stack<shared_ptr<GiaoDich>> nganXep;
+
+    // Vector dung de luu toan bo lich su
+    vector<shared_ptr<GiaoDich>> danhSach;
+
     int demStt;
+
+	void hienThiMotGiaoDich(shared_ptr<GiaoDich> gd) const {
+        cout << "\nMa giao dich: " << gd->getStt();
+        cout << "\nLoai giao dich: " << gd->tenLoai();
+        cout << "\nNoi dung: " << gd->moTa();
+
+        cout << "\nTrang thai: "
+             << (gd->laDaHoanTac()
+                 ? "DA HOAN TAC"
+                 : "THANH CONG");
+
+        // Can lop GiaoDich cua C co ham getThoiGian()
+        cout << "\nThoi gian: "
+             << ctime(&gd->getThoiGian());
+
+        cout << "---------------------------------------\n";
+    }
+
+
+public:
+     void themGiaoDich(shared_ptr<GiaoDich> gd) {
+        if (gd == nullptr) {
+            throw LoiNghiepVu(
+                "GIAO_DICH_RONG",
+                "Khong the them giao dich rong vao lich su."
+            );
+        }
+
+        gd->datStt(demStt);
+
+        danhSach.push_back(gd);
+        nganXep.push(gd);
+
+        demStt++;
+    }
+
+    // Hoan tac giao dich gan nhat
+    long long hoanTacGanNhat() {
+        if (nganXep.empty()) {
+            throw LoiNghiepVu(
+                "KHONG_CO_GIAO_DICH",
+                "Khong co giao dich nao de hoan tac."
+            );
+        }
+
+        shared_ptr<GiaoDich> gd = nganXep.top();
+
+        // Neu hoan tac that bai, Stack van duoc giu nguyen
+        gd->hoanTac();
+
+        // Chi danh dau va pop khi hoan tac thanh cong
+        gd->danhDauHoanTac();
+        nganXep.pop();
+
+        return -gd->bienDongHeThong();
+    }
+
+    // Hien thi toan bo lich su
+    void hienThi() const {
+        if (danhSach.empty()) {
+            cout << "Chua co giao dich nao!\n";
+            return;
+        }
+
+        cout << "\n========== LICH SU GIAO DICH ==========\n";
+
+        for (int i = 0; i < (int)danhSach.size(); i++) {
+            hienThiMotGiaoDich(danhSach[i]);
+        }
+    }
+
+    // Hien thi lich su cua mot vi
+    void hienThiTheoVi(const string& maVi) const {
+        bool timThay = false;
+
+        cout << "\n========== LICH SU VI "
+             << maVi << " ==========\n";
+
+        for (int i = 0; i < (int)danhSach.size(); i++) {
+            if (danhSach[i]->lienQuan(maVi)) {
+                timThay = true;
+                hienThiMotGiaoDich(danhSach[i]);
+            }
+        }
+
+        if (!timThay) {
+            cout << "Vi nay chua co giao dich nao!\n";
+        }
+    }
+
+    int soGiaoDichCoTheHoanTac() const {
+        return (int)nganXep.size();
+    }
+
+    bool rong() const {
+        return nganXep.empty();
+    }
+};
+}}
 
 public:
     // Constructor
