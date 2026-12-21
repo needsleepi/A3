@@ -1,15 +1,28 @@
-// ======================= GiaoDich (lenh) =======================
 
+#include <iostream>
+#include <memory>
+#include <string>
+#include <ctime>
+#include <sstream>
+#include <iomanip>
+using namespace std;
+
+// =======================
+// LOP GIAO DICH
+// =======================
 class GiaoDich {
 protected:
     int stt = 0;
     shared_ptr<Vi> viNguon, viDich;
     long long soTien;
     bool daHoanTac = false;
+    time_t thoiGian;
 
 public:
     GiaoDich(shared_ptr<Vi> nguon, shared_ptr<Vi> dich, long long tien)
-        : viNguon(nguon), viDich(dich), soTien(tien) {}
+        : viNguon(nguon), viDich(dich), soTien(tien) {
+        thoiGian = time(nullptr);
+    }
 
     virtual ~GiaoDich() {}
 
@@ -22,8 +35,8 @@ public:
         return 0;
     }
 
-    void datStt(int s) {
-        stt = s;
+    void datStt(int n) {
+        stt = n;
     }
 
     int getStt() const {
@@ -38,15 +51,29 @@ public:
         daHoanTac = true;
     }
 
-    bool lienQuan(const string& ma) const {
-        return (viNguon && viNguon->getMa() == ma)
-            || (viDich && viDich->getMa() == ma);
+    time_t getThoiGian() const {
+        return thoiGian;
+    }
+
+    string thoiGianDinhDang() const {
+        tm *t = localtime(&thoiGian);
+        if (t == nullptr) return "Khong xac dinh";
+
+        stringstream ss;
+        ss << put_time(t, "%d/%m/%Y %H:%M:%S");
+        return ss.str();
+    }
+
+    bool lienQuan(const string &ma) const {
+        return (viNguon && viNguon->getMa() == ma) ||
+               (viDich && viDich->getMa() == ma);
     }
 };
 
 
-// ======================= Nap tien =======================
-
+// =======================
+// GIAO DICH NAP TIEN
+// =======================
 class Nap : public GiaoDich {
 public:
     Nap(shared_ptr<Vi> vi, long long tien)
@@ -65,8 +92,8 @@ public:
     }
 
     string moTa() const override {
-        return "Nap " + dinhDang(soTien)
-             + " vao vi " + viNguon->getMa();
+        return "Nap " + dinhDang(soTien) +
+               " vao vi " + viNguon->getMa();
     }
 
     long long bienDongHeThong() const override {
@@ -75,26 +102,33 @@ public:
 };
 
 
-// ======================= Nap tien tu the =======================
-
+// =======================
+// GIAO DICH NAP TU THE
+// =======================
 class NapTuThe : public Nap {
+private:
     string maThe;
 
-    static bool hopLe(const string& m) {
-        return m.size() == 9
-            && m.compare(0, 5, "TEST-") == 0
-            && toanChuSo(m.substr(5));
+    bool hopLe() const {
+        if (maThe.length() != 9) return false;
+        if (maThe.substr(0, 5) != "TEST-") return false;
+
+        for (int i = 5; i < 9; i++) {
+            if (maThe[i] < '0' || maThe[i] > '9')
+                return false;
+        }
+
+        return true;
     }
 
 public:
-    NapTuThe(shared_ptr<Vi> vi, long long tien, const string& ma)
-        : Nap(vi, tien), maThe(ma) {}
+    NapTuThe(shared_ptr<Vi> vi, long long tien,
+             const string &the)
+        : Nap(vi, tien), maThe(the) {}
 
     void thucHien() override {
-        if (!hopLe(maThe))
-            throw LoiNghiepVu(
-                "Ma the gia lap khong hop le (dung dang TEST-1234, khong dung so the that)."
-            );
+        if (!hopLe())
+            throw LoiNghiepVu("Ma the khong hop le!");
 
         Nap::thucHien();
     }
@@ -104,15 +138,16 @@ public:
     }
 
     string moTa() const override {
-        return "Nap " + dinhDang(soTien)
-             + " tu the gia lap " + maThe
-             + " vao vi " + viNguon->getMa();
+        return "Nap " + dinhDang(soTien) +
+               " bang the " + maThe +
+               " vao vi " + viNguon->getMa();
     }
 };
 
 
-// ======================= Rut tien =======================
-
+// =======================
+// GIAO DICH RUT TIEN
+// =======================
 class Rut : public GiaoDich {
 public:
     Rut(shared_ptr<Vi> vi, long long tien)
@@ -131,8 +166,8 @@ public:
     }
 
     string moTa() const override {
-        return "Rut " + dinhDang(soTien)
-             + " tu vi " + viNguon->getMa();
+        return "Rut " + dinhDang(soTien) +
+               " tu vi " + viNguon->getMa();
     }
 
     long long bienDongHeThong() const override {
@@ -141,9 +176,11 @@ public:
 };
 
 
-// ======================= Chuyen tien =======================
-
+// =======================
+// GIAO DICH CHUYEN TIEN
+// =======================
 class Chuyen : public GiaoDich {
+private:
     bool gialapLoi;
 
 public:
@@ -153,39 +190,60 @@ public:
 
     void thucHien() override {
         if (viNguon->getMa() == viDich->getMa())
-            throw LoiNghiepVu(
-                "Vi nguon va vi dich phai khac nhau."
-            );
+            throw LoiNghiepVu("Khong the chuyen tien cho chinh minh!");
 
-        // Buoc 1: Tru tien o vi nguon
+        // Tru tien o vi nguon
         viNguon->truCoKiemTra(soTien);
 
         try {
-            // Gia lap loi giua chung
+            // Mo phong loi giua giao dich
             if (gialapLoi)
-                throw runtime_error("su co mo phong giua chung");
+                throw runtime_error("Su co mo phong giua chung");
 
-            // Buoc 2: Cong tien o vi dich
+            // Cong tien vao vi dich
             viDich->nhan(soTien);
         }
-        catch (const exception& e) {
-            // Co loi thi khoi phuc tien cho vi nguon
-            viNguon->hoanLaiTru(soTien);
+        catch (const exception &e) {
+            // Neu loi, hoan lai tien cho vi nguon
+            try {
+                viNguon->hoanLaiTru(soTien);
+            }
+            catch (...) {
+                throw LoiNghiepVu(
+                    "Giao dich loi va khong the khoi phuc vi nguon!"
+                );
+            }
 
             throw LoiNghiepVu(
-                string("Chuyen tien that bai (")
-                + e.what()
-                + "). Da khoi phuc vi nguon, khong vi nao bi thay doi."
+                string("Chuyen tien that bai: ") +
+                e.what() + ". Da hoan lai tien cho vi nguon."
             );
         }
     }
 
     void hoanTac() override {
-        // Tru tien o vi dich
+        // Buoc 1: Tru tien o vi dich
         viDich->truKhongHanMuc(soTien);
 
-        // Tra tien ve vi nguon
-        viNguon->hoanLaiTru(soTien);
+        try {
+            // Buoc 2: Hoan lai tien cho vi nguon
+            viNguon->hoanLaiTru(soTien);
+        }
+        catch (...) {
+            // Neu buoc 2 that bai, khoi phuc tien o vi dich
+            try {
+                viDich->nhan(soTien);
+            }
+            catch (...) {
+                throw LoiNghiepVu(
+                    "Hoan tac that bai, khong the khoi phuc vi dich!"
+                );
+            }
+
+            throw LoiNghiepVu(
+                "Hoan tac that bai, da khoi phuc vi dich!"
+            );
+        }
     }
 
     string tenLoai() const override {
@@ -193,40 +251,39 @@ public:
     }
 
     string moTa() const override {
-        return "Chuyen " + dinhDang(soTien)
-             + " tu vi " + viNguon->getMa()
-             + " sang vi " + viDich->getMa();
+        return "Chuyen " + dinhDang(soTien) +
+               " tu vi " + viNguon->getMa() +
+               " den vi " + viDich->getMa();
     }
 };
 
 
-// ======================= GiaoDichFactory =======================
-
+// =======================
+// FACTORY GIAO DICH
+// =======================
 class GiaoDichFactory {
 public:
     static shared_ptr<GiaoDich> taoNap(
         shared_ptr<Vi> vi, long long tien) {
-
         return make_shared<Nap>(vi, tien);
     }
 
     static shared_ptr<GiaoDich> taoNapTuThe(
         shared_ptr<Vi> vi, long long tien,
-        const string& maThe) {
-
-        return make_shared<NapTuThe>(vi, tien, maThe);
+        const string &the) {
+        return make_shared<NapTuThe>(vi, tien, the);
     }
 
     static shared_ptr<GiaoDich> taoRut(
         shared_ptr<Vi> vi, long long tien) {
-
         return make_shared<Rut>(vi, tien);
     }
 
     static shared_ptr<GiaoDich> taoChuyen(
-        shared_ptr<Vi> a, shared_ptr<Vi> b,
+        shared_ptr<Vi> nguon, shared_ptr<Vi> dich,
         long long tien, bool loi) {
-
-        return make_shared<Chuyen>(a, b, tien, loi);
+        return make_shared<Chuyen>(
+            nguon, dich, tien, loi
+        );
     }
 };
