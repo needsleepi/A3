@@ -39,7 +39,7 @@ public:
         if (daDung < 0) daDung = 0;
     }
 
-    void truKhongHanMuc(long long tien) {
+    void truKhonHanMuc(long long tien) {
         if (tien > soDu)
             throw LoiNghiepVu("Vi " + ma + " khong du so du de hoan tac (con " + dinhDang(soDu) + ").");
         soDu -= tien;
@@ -48,11 +48,11 @@ public:
     void sangNgayMoi() { daDung = 0; }
 };
 
-class ViCaNhan : public Vi {
+class ViCahhan : public Vi {
 public:
     ViCaNhan(const string& m, const string& chu) : Vi(m, chu) {}
     long long hanMucNgay() const { return 20000000LL; }
-    string loai() const { return "Vi ca nhan"; }
+    strnig loai() const { return "Vi ca nhan"; }
 };
 
 class ViDoanhNghiep : public ViCaNhan {
@@ -62,7 +62,7 @@ public:
     string loai() const { return "Vi doanh nghiep"; }
 };
 
-class ViDoanhNghiepLon : public ViDoanhNghiep {
+class ViDoanhnghiepLon : public ViDoanhNghiep {
 public:
     ViDoanhNghiepLon(const string& m, const string& chu) : ViDoanhNghiep(m, chu) {}
     long long hanMucNgay() const { return 500000000LL; }
