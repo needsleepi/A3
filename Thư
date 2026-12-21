@@ -1,10 +1,21 @@
+#include <string>
+#include <vector>
+#include <memory>
+#include <algorithm>
+
+using namespace std;
+
+// Gi? s? LoiNghiepVu, TRAN_SO_DU và dinhDang(...) đ? đư?c khai báo ? file chung
+
 class Vi {
 protected:
     string ma, tenChu;
-    long long soDu, daDung;  // daDung: tong rut + chuyen di trong ngay
+    long long soDu, daDung;
+
 public:
     Vi(const string& m, const string& chu) : ma(m), tenChu(chu), soDu(0), daDung(0) {}
-    virtual ~Vi() {}
+    virtual ~Vi() = default;
+
     virtual long long hanMucNgay() const = 0;
     virtual string loai() const = 0;
 
@@ -13,46 +24,96 @@ public:
     long long getSoDu() const { return soDu; }
     long long getDaDung() const { return daDung; }
 
-    void nhan(long long tien) {  // cong tien (nap / nhan chuyen)
-        if (tien <= 0) throw LoiNghiepVu("So tien phai lon hon 0.");
-        if (soDu + tien > TRAN_SO_DU) throw LoiNghiepVu("Vi " + ma + " vuot qua so du toi da cho phep.");
+    void nhan(long long tien) {
+        if (tien <= 0)
+            throw LoiNghiepVu("So tien phai lon hon 0.");
+        // Ki?m tra b?ng phép tr? đ? tránh tràn s? (overflow) long long khi c?ng soDu + tien
+        if (tien > TRAN_SO_DU - soDu)
+            throw LoiNghiepVu("Vi " + ma + " vuot qua so du toi da cho phep.");
         soDu += tien;
     }
-    void truCoKiemTra(long long tien) {  // tru tien co kiem tra so du + han muc ngay
-        if (tien <= 0) throw LoiNghiepVu("So tien phai lon hon 0.");
-        if (tien > soDu) throw LoiNghiepVu("So du vi " + ma + " khong du (con " + dinhDang(soDu) + ").");
-        if (daDung + tien > hanMucNgay())
+
+    void truCoKiemTra(long long tien) {
+        if (tien <= 0)
+            throw LoiNghiepVu("So tien phai lon hon 0.");
+        if (tien > soDu)
+            throw LoiNghiepVu("So du vi " + ma + " khong du (con " + dinhDang(soDu) + ").");
+        // Ki?m tra h?n m?c b?ng phép tr? đ? tránh tràn s? daDung + tien
+        if (tien > hanMucNgay() - daDung)
             throw LoiNghiepVu("Vuot han muc ngay cua vi " + ma + " (han muc " + dinhDang(hanMucNgay()) +
                               ", da dung " + dinhDang(daDung) + ").");
         soDu -= tien;
         daDung += tien;
     }
-    void hoanLaiTru(long long tien) {  // khoi phuc sau khi truCoKiemTra
+
+    void hoanLaiTru(long long tien) {
+        if (tien <= 0)
+            throw LoiNghiepVu("So tien hoan lai phai lon hon 0.");
+        // Đ?m b?o hoàn ti?n không làm vư?t tr?n s? dư ho?c tràn s?
+        if (tien > TRAN_SO_DU - soDu)
+            throw LoiNghiepVu("Vi " + ma + " vuot qua so du toi da khi hoan tac.");
         soDu += tien;
-        daDung = max(0LL, daDung - tien);
+        daDung = (tien >= daDung) ? 0LL : (daDung - tien);
     }
-    void truKhongHanMuc(long long tien) {  // dung khi hoan tac nap / nhan chuyen
-        if (tien > soDu) throw LoiNghiepVu("Vi " + ma + " khong du so du de hoan tac (con " + dinhDang(soDu) + ").");
+
+    void truKhongHanMuc(long long tien) {
+        if (tien <= 0)
+            throw LoiNghiepVu("So tien hoan tac phai lon hon 0.");
+        if (tien > soDu)
+            throw LoiNghiepVu("Vi " + ma + " khong du so du de hoan tac (con " + dinhDang(soDu) + ").");
         soDu -= tien;
     }
+
     void sangNgayMoi() { daDung = 0; }
 };
 
 class ViCaNhan : public Vi {
 public:
     ViCaNhan(const string& m, const string& chu) : Vi(m, chu) {}
-    long long hanMucNgay() const { return 20000000LL; }
-    string loai() const { return "Vi ca nhan"; }
+    long long hanMucNgay() const override { return 20000000LL; }
+    string loai() const override { return "Vi ca nhan"; }
 };
+
 class ViDoanhNghiep : public Vi {
 public:
     ViDoanhNghiep(const string& m, const string& chu) : Vi(m, chu) {}
-    long long hanMucNgay() const { return 100000000LL; }
-    string loai() const { return "Vi doanh nghiep"; }
+    long long hanMucNgay() const override { return 100000000LL; }
+    string loai() const override { return "Vi doanh nghiep"; }
 };
+
 class ViDoanhNghiepLon : public Vi {
 public:
     ViDoanhNghiepLon(const string& m, const string& chu) : Vi(m, chu) {}
-    long long hanMucNgay() const { return 500000000LL; }
-    string loai() const { return "Vi doanh nghiep lon"; }
+    long long hanMucNgay() const override { return 500000000LL; }
+    string loai() const override { return "Vi doanh nghiep lon"; }
+};
+
+// L?p NguoiDung: ngu?n d? li?u chính qu?n l? danh sách ví c?a t?ng ngư?i
+class NguoiDung {
+private:
+    string ten;
+    vector<shared_ptr<Vi>> danhSachVi;
+
+public:
+    explicit NguoiDung(const string& tenNguoiDung) : ten(tenNguoiDung) {}
+
+    const string& getTen() const { return ten; }
+    const vector<shared_ptr<Vi>>& getDanhSachVi() const { return danhSachVi; }
+
+    void themVi(const shared_ptr<Vi>& vi) {
+        if (!vi)
+            throw LoiNghiepVu("Vi khong hop le.");
+        if (timVi(vi->getMa()) != nullptr)
+            throw LoiNghiepVu("Nguoi dung " + ten + " da so huu vi co ma " + vi->getMa() + ".");
+        danhSachVi.push_back(vi);
+    }
+
+    shared_ptr<Vi> timVi(const string& maVi) const {
+        for (const auto& vi : danhSachVi) {
+            if (vi && vi->getMa() == maVi) {
+                return vi;
+            }
+        }
+        return nullptr;
+    }
 };
