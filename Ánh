@@ -1,20 +1,24 @@
+#include <algorithm>
 #include <iostream>
+#include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
-#include <stdexcept>
-#include <sstream>
-#include <algorithm>
 using namespace std;
 
-// 1. Phiếu báo lỗi
+// 1. Loi nghiep vu (ho tro 1 hoac 2 tham so)
 struct LoiNghiepVu : runtime_error {
     string ma;
-    LoiNghiepVu(string maLoi, string loi) : runtime_error(loi), ma(maLoi) {}
+    explicit LoiNghiepVu(const string& loi)
+        : runtime_error(loi), ma("NGHIEP_VU") {}
+    LoiNghiepVu(const string& maLoi, const string& loi)
+        : runtime_error(loi), ma(maLoi) {}
 };
 
-// 2. Làm đẹp tiền: 1200000 -> "1.200.000 VND"
+// 2. Dinh dang tien: 1200000 -> "1.200.000 VND"
 string dinhDang(long long tien) {
-    string s = to_string(llabs(tien)), kq;
+    long long tri = (tien < 0) ? -tien : tien;
+    string s = to_string(tri), kq;
     int dem = 0;
     for (int i = (int)s.size() - 1; i >= 0; --i) {
         kq.push_back(s[i]);
@@ -25,84 +29,168 @@ string dinhDang(long long tien) {
     return kq + " VND";
 }
 
-// Đọc 1 dòng (tránh lỗi trôi lệnh)
 string docDong() {
     string s;
-    getline(cin, s);
+    if (!getline(cin, s)) { cin.clear(); return ""; }
     return s;
 }
 
-// Đọc chữ không được rỗng
-string docChuoi(string loiMoi) {
+bool chiToanKhoangTrang(const string& s) {
+    for (char c : s) {
+        if (c != ' ' && c != '\t' && c != '\r') return false;
+    }
+    return true;
+}
+
+string docChuoi(const string& loiMoi) {
     while (true) {
         cout << loiMoi;
         string s = docDong();
-        if (!s.empty()) return s;
+        if (!s.empty() && !chiToanKhoangTrang(s)) return s;
         cout << "Khong duoc de trong!\n";
     }
 }
 
-// Đọc số trong khoảng [minV, maxV]
-int docLuaChon(string loiMoi, int minV, int maxV) {
+int docLuaChon(const string& loiMoi, int minV, int maxV) {
     while (true) {
         cout << loiMoi;
-        stringstream ss(docDong());
-        int x; char thua;
-        if (ss >> x && !(ss >> thua) && x >= minV && x <= maxV) return x;
+        string raw = docDong();
+        stringstream ss(raw);
+        long long x;
+        char thua;
+        if (ss >> x && !(ss >> thua) && x >= minV && x <= maxV) {
+            return (int)x;
+        }
         cout << "Nhap sai, chi chon " << minV << " - " << maxV << "!\n";
     }
 }
 
-// Đọc số tiền
-long long docSoTien(string loiMoi) {
+long long docSoTien(const string& loiMoi, bool choPhepKhong = false) {
     while (true) {
         cout << loiMoi;
         string s = docDong();
-        s.erase(remove(s.begin(), s.end(), '.'), s.end()); // bỏ dấu chấm nếu có
+        s.erase(remove(s.begin(), s.end(), '.'), s.end());
+        if (s.empty() || s[0] == '-') {
+            cout << "So tien khong hop le!\n";
+            continue;
+        }
         stringstream ss(s);
-        long long x; char thua;
-        if (ss >> x && !(ss >> thua) && x >= 0) return x;
-        cout << "So tien khong hop le!\n";
+        long long x;
+        char thua;
+        if (ss >> x && !(ss >> thua)) {
+            if (choPhepKhong ? (x >= 0) : (x > 0)) return x;
+        }
+        cout << (choPhepKhong ? "So du khong duoc am!\n" : "So tien phai lon hon 0!\n");
     }
 }
 
-struct Vi { string ten; long long soDu; };
-vector<Vi> dsVi = {{"Vi ca nhan", 2500000}};
+// --- Khung tam thay bang lop that cua B, C, D khi ghep bai ---
+struct ViThongTin {
+    string maVi;
+    string ten;
+    long long soDu;
+};
 
-// 3. In menu & chọn ví
+class HeThongVi {
+    vector<ViThongTin> ds;
+public:
+    int soLuongVi() const { return (int)ds.size(); }
+    void inDanhSachVi() const {
+        for (int i = 0; i < (int)ds.size(); ++i) {
+            cout << (i + 1) << ". [" << ds[i].maVi << "] " << ds[i].ten
+                 << " (" << dinhDang(ds[i].soDu) << ")\n";
+        }
+    }
+    void taoVi(int loai, const string& ten, long long soDuDau) {
+        string ma = "VI" + to_string(ds.size() + 1);
+        ds.push_back({ma, ten + " (Loai " + to_string(loai) + ")", soDuDau});
+        cout << "Da tao vi " << ma << ".\n";
+    }
+    void nap(int idx, long long tien) { ds[idx].soDu += tien; cout << "Nap xong.\n"; }
+    void rut(int idx, long long tien) {
+        if (tien > ds[idx].soDu) throw LoiNghiepVu("SO_DU", "Khong du so du!");
+        ds[idx].soDu -= tien;
+        cout << "Rut xong.\n";
+    }
+    void chuyen(int nguon, int dich, long long tien) {
+        if (nguon == dich) throw LoiNghiepVu("TRUNG_VI", "Trung vi!");
+        if (tien > ds[nguon].soDu) throw LoiNghiepVu("SO_DU", "Khong du so du!");
+        ds[nguon].soDu -= tien;
+        ds[dich].soDu += tien;
+        cout << "Chuyen xong.\n";
+    }
+    void hoanTac() { cout << "Chua noi phan hoan tac (C/D).\n"; }
+    void xemLichSu() const { cout << "Chua noi lich su (C/D).\n"; }
+    void saoKe(int idx) const {
+        cout << ds[idx].maVi << " - " << ds[idx].ten << ": " << dinhDang(ds[idx].soDu) << "\n";
+    }
+    void doiChieuTongSoDu() const {}
+};
+
+// 3. Menu va chon vi theo so
 void hienMenu() {
-    cout << "\n1. Tao vi | 2. Nap | 3. Rut | 0. Thoat\n";
+    cout << "\n1. Tao vi | 2. Nap | 3. Rut | 4. Chuyen\n"
+         << "5. Hoan tac | 6. Lich su | 7. Sao ke | 0. Thoat\n";
 }
 
-int chonVi() {
-    for (int i = 0; i < (int)dsVi.size(); ++i)
-        cout << i + 1 << ". " << dsVi[i].ten << " (" << dinhDang(dsVi[i].soDu) << ")\n";
-    return docLuaChon("Chon vi: ", 1, (int)dsVi.size()) - 1;
+int chonVi(const HeThongVi& ht, const string& loiMoi) {
+    if (ht.soLuongVi() == 0) throw LoiNghiepVu("RONG", "Chua co vi nao!");
+    ht.inDanhSachVi();
+    return docLuaChon(loiMoi, 1, ht.soLuongVi()) - 1;
 }
 
-// 4. Chạy chính
+void xuLyTaoVi(HeThongVi& ht) {
+    int loai = docLuaChon("Loai vi (1. Ca nhan | 2. DN | 3. DN lon): ", 1, 3);
+    string ten = docChuoi("Ten vi: ");
+    long long soDu = docSoTien("So du dau: ", true);
+    ht.taoVi(loai, ten, soDu);
+}
+
+void xuLyNap(HeThongVi& ht) {
+    int i = chonVi(ht, "Chon vi: ");
+    ht.nap(i, docSoTien("Tien nap: "));
+    ht.doiChieuTongSoDu();
+}
+
+void xuLyRut(HeThongVi& ht) {
+    int i = chonVi(ht, "Chon vi: ");
+    ht.rut(i, docSoTien("Tien rut: "));
+    ht.doiChieuTongSoDu();
+}
+
+void xuLyChuyen(HeThongVi& ht) {
+    int nguon = chonVi(ht, "Chon vi nguon: ");
+    int dich = chonVi(ht, "Chon vi dich: ");
+    ht.chuyen(nguon, dich, docSoTien("Tien chuyen: "));
+    ht.doiChieuTongSoDu();
+}
+
+void xuLySaoKe(const HeThongVi& ht) {
+    int i = chonVi(ht, "Chon vi: ");
+    ht.saoKe(i);
+}
+
+// 4. Dieu phoi chinh
 int main() {
-    while (true) {
+    HeThongVi ht;
+    int chon;
+    do {
         hienMenu();
-        int chon = docLuaChon("Chon: ", 0, 3);
+        chon = docLuaChon("Chon: ", 0, 7);
         try {
-            if (chon == 0) break;
-            if (chon == 1) {
-                string ten = docChuoi("Ten vi: ");
-                long long soDu = docSoTien("So du dau: ");
-                dsVi.push_back({ten, soDu});
-            } else if (chon == 2) {
-                int i = chonVi();
-                dsVi[i].soDu += docSoTien("Tien nap: ");
-            } else if (chon == 3) {
-                int i = chonVi();
-                long long tien = docSoTien("Tien rut: ");
-                if (tien > dsVi[i].soDu) throw LoiNghiepVu("SO_DU", "Khong du tien!");
-                dsVi[i].soDu -= tien;
+            switch (chon) {
+                case 1: xuLyTaoVi(ht); break;
+                case 2: xuLyNap(ht); break;
+                case 3: xuLyRut(ht); break;
+                case 4: xuLyChuyen(ht); break;
+                case 5: ht.hoanTac(); ht.doiChieuTongSoDu(); break;
+                case 6: ht.xemLichSu(); break;
+                case 7: xuLySaoKe(ht); break;
+                case 0: cout << "Tam biet!\n"; break;
             }
         } catch (const LoiNghiepVu& e) {
             cout << "Loi [" << e.ma << "]: " << e.what() << "\n";
         }
-    }
+    } while (chon != 0);
     return 0;
 }
