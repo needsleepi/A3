@@ -1,0 +1,166 @@
+#include <iostream>
+#include <memory>
+using namespace std;
+
+
+// 1. LOP CHA GIAO DICH
+class GiaoDich {
+public:
+    virtual bool thucHien() = 0;
+    virtual void hoanTac() = 0;
+
+    virtual ~GiaoDich() {}
+};
+
+
+// 2. GIAO DICH NAP TIEN
+class Nap : public GiaoDich {
+protected:
+    Vi* vi;
+    long long tien;
+    bool daThucHien;
+
+public:
+    Nap(Vi* v, long long t) {
+        vi = v;
+        tien = t;
+        daThucHien = false;
+    }
+
+    bool thucHien() override {
+        vi->nhan(tien);
+        daThucHien = true;
+        cout << "Nap tien thanh cong!\n";
+        return true;
+    }
+
+    void hoanTac() override {
+        if (daThucHien) {
+            vi->truKhongHanMuc(tien);
+            daThucHien = false;
+            cout << "Da hoan tac nap tien!\n";
+        }
+    }
+};
+
+
+// 3. NAP TIEN TU THE
+class NapTuThe : public Nap {
+public:
+    NapTuThe(Vi* v, long long t) : Nap(v, t) {}
+
+    bool thucHien() override {
+        cout << "Nap tien tu the...\n";
+        return Nap::thucHien();
+    }
+};
+
+
+// 4. GIAO DICH RUT TIEN
+class Rut : public GiaoDich {
+private:
+    Vi* vi;
+    long long tien;
+    bool daThucHien;
+
+public:
+    Rut(Vi* v, long long t) {
+        vi = v;
+        tien = t;
+        daThucHien = false;
+    }
+
+    bool thucHien() override {
+        vi->truCoKiemTra(tien);
+        daThucHien = true;
+        cout << "Rut tien thanh cong!\n";
+        return true;
+    }
+
+    void hoanTac() override {
+        if (daThucHien) {
+            vi->hoanLaiTru(tien);
+            daThucHien = false;
+            cout << "Da hoan tac rut tien!\n";
+        }
+    }
+};
+
+
+// 5. GIAO DICH CHUYEN TIEN
+class Chuyen : public GiaoDich {
+private:
+    Vi* viGui;
+    Vi* viNhan;
+    long long tien;
+    bool daThucHien;
+
+public:
+    Chuyen(Vi* gui, Vi* nhan, long long t) {
+        viGui = gui;
+        viNhan = nhan;
+        tien = t;
+        daThucHien = false;
+    }
+
+    bool thucHien() override {
+        if (viGui == viNhan)
+            throw LoiNghiepVu("Khong the chuyen tien cho chinh minh.");
+
+        // Tru tien vi gui
+        viGui->truCoKiemTra(tien);
+
+        // Cong tien vao vi nhan
+        try {
+            viNhan->nhan(tien);
+        }
+        catch (...) {
+            // Neu loi thi tra tien lai vi gui
+            viGui->hoanLaiTru(tien);
+            throw;
+        }
+
+        daThucHien = true;
+        cout << "Chuyen tien thanh cong!\n";
+        return true;
+    }
+
+    void hoanTac() override {
+        if (daThucHien) {
+            // Tru tien o vi nhan
+            viNhan->truKhongHanMuc(tien);
+
+            // Tra tien ve vi gui
+            viGui->hoanLaiTru(tien);
+
+            daThucHien = false;
+            cout << "Da hoan tac chuyen tien!\n";
+        }
+    }
+};
+
+
+// 6. FACTORY TAO GIAO DICH
+class GiaoDichFactory {
+public:
+    static unique_ptr<GiaoDich> taoGiaoDich(
+        int loai, Vi* vi1, Vi* vi2, long long tien) {
+
+        switch (loai) {
+        case 1:
+            return make_unique<Nap>(vi1, tien);
+
+        case 2:
+            return make_unique<NapTuThe>(vi1, tien);
+
+        case 3:
+            return make_unique<Rut>(vi1, tien);
+
+        case 4:
+            return make_unique<Chuyen>(vi1, vi2, tien);
+
+        default:
+            throw LoiNghiepVu("Loai giao dich khong hop le.");
+        }
+    }
+};
