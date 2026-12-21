@@ -1,12 +1,10 @@
 class Vi {
 protected:
     string ma, tenChu;
-    long long soDu;
-    long long daDung;   // tong rut + chuyen di trong ngay
+    long long soDu, daDung;  // daDung: tong rut + chuyen di trong ngay
 public:
     Vi(const string& m, const string& chu) : ma(m), tenChu(chu), soDu(0), daDung(0) {}
     virtual ~Vi() {}
-
     virtual long long hanMucNgay() const = 0;
     virtual string loai() const = 0;
 
@@ -15,83 +13,46 @@ public:
     long long getSoDu() const { return soDu; }
     long long getDaDung() const { return daDung; }
 
-    void nhan(long long tien) {
+    void nhan(long long tien) {  // cong tien (nap / nhan chuyen)
         if (tien <= 0) throw LoiNghiepVu("So tien phai lon hon 0.");
-        if (soDu + tien > TRAN_SO_DU)
-            throw LoiNghiepVu("Vi " + ma + " vuot qua so du toi da cho phep.");
+        if (soDu + tien > TRAN_SO_DU) throw LoiNghiepVu("Vi " + ma + " vuot qua so du toi da cho phep.");
         soDu += tien;
     }
-
-    void truCoKiemTra(long long tien) {
+    void truCoKiemTra(long long tien) {  // tru tien co kiem tra so du + han muc ngay
         if (tien <= 0) throw LoiNghiepVu("So tien phai lon hon 0.");
-        if (tien > soDu)
-            throw LoiNghiepVu("So du vi " + ma + " khong du (con " + dinhDang(soDu) + ").");
+        if (tien > soDu) throw LoiNghiepVu("So du vi " + ma + " khong du (con " + dinhDang(soDu) + ").");
         if (daDung + tien > hanMucNgay())
-            throw LoiNghiepVu("Vuot han muc ngay cua vi " + ma + " (han muc " +
-                              dinhDang(hanMucNgay()) + ", da dung " + dinhDang(daDung) + ").");
+            throw LoiNghiepVu("Vuot han muc ngay cua vi " + ma + " (han muc " + dinhDang(hanMucNgay()) +
+                              ", da dung " + dinhDang(daDung) + ").");
         soDu -= tien;
         daDung += tien;
     }
-
-    void hoanLaiTru(long long tien) {
+    void hoanLaiTru(long long tien) {  // khoi phuc sau khi truCoKiemTra
         soDu += tien;
-        daDung = daDung - tien;
-        if (daDung < 0) daDung = 0;
+        daDung = max(0LL, daDung - tien);
     }
-
-    void truKhonHanMuc(long long tien) {
-        if (tien > soDu)
-            throw LoiNghiepVu("Vi " + ma + " khong du so du de hoan tac (con " + dinhDang(soDu) + ").");
+    void truKhongHanMuc(long long tien) {  // dung khi hoan tac nap / nhan chuyen
+        if (tien > soDu) throw LoiNghiepVu("Vi " + ma + " khong du so du de hoan tac (con " + dinhDang(soDu) + ").");
         soDu -= tien;
     }
-
     void sangNgayMoi() { daDung = 0; }
 };
 
-class ViCahhan : public Vi {
+class ViCaNhan : public Vi {
 public:
     ViCaNhan(const string& m, const string& chu) : Vi(m, chu) {}
     long long hanMucNgay() const { return 20000000LL; }
-    strnig loai() const { return "Vi ca nhan"; }
+    string loai() const { return "Vi ca nhan"; }
 };
-
-class ViDoanhNghiep : public ViCaNhan {
+class ViDoanhNghiep : public Vi {
 public:
-    ViDoanhNghiep(const string& m, const string& chu) : ViCaNhan(m, chu) {}
+    ViDoanhNghiep(const string& m, const string& chu) : Vi(m, chu) {}
     long long hanMucNgay() const { return 100000000LL; }
     string loai() const { return "Vi doanh nghiep"; }
 };
-
-class ViDoanhnghiepLon : public ViDoanhNghiep {
+class ViDoanhNghiepLon : public Vi {
 public:
-    ViDoanhNghiepLon(const string& m, const string& chu) : ViDoanhNghiep(m, chu) {}
+    ViDoanhNghiepLon(const string& m, const string& chu) : Vi(m, chu) {}
     long long hanMucNgay() const { return 500000000LL; }
     string loai() const { return "Vi doanh nghiep lon"; }
 };
-
-class NguoiDung {
-    string ten;
-    vector<string> dsMaVi;
-public:
-    explicit NguoiDung(const string& t) : ten(t) {}
-    const string& getTen() const { return ten; }
-    void themVi(const string& ma) { dsMaVi.push_back(ma); }
-    size_t soVi() const { return dsMaVi.size(); }
-};
-
-void chucNangTaoVi(HeThongVi& he) {
-    string ten = docChuoi("Ten chu vi: ");
-    cout << "Loai vi:\n"
-         << "  1. Ca nhan (han muc 20.000.000 d/ngay)\n"
-         << "  2. Doanh nghiep (100.000.000 d/ngay)\n"
-         << "  3. Doanh nghiep lon (500.000.000 d/ngay)\n";
-    int loai = docLuaChon("Chon loai vi (1-3): ", 1, 3);
-    shared_ptr<Vi> vi = he.taoVi(ten, loai);
-    cout << "Da tao " << vi->loai() << " ma " << vi->getMa() << " cho " << ten
-         << ", han muc ngay " << dinhDang(vi->hanMucNgay()) << ".\n";
-}
-
-void chucNangNgayMoi(HeThongVi& he) {
-    he.sangNgayMoi();
-    cout << "Da sang ngay moi: han muc ngay cua moi vi duoc dat lai.\n";
-}
