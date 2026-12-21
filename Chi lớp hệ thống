@@ -1,0 +1,445 @@
+
+class HeThongVi {
+private:
+    // Danh sach cac vi trong he thong
+    vector<shared_ptr<Vi>> danhSachVi;
+
+    // Quan ly lich su giao dich
+    LichSu lichSu;
+
+    // Bien dem de tao ma vi
+    int demMaVi;
+
+    // Tong so du du kien cua he thong
+    long long tongDuKien;
+
+    // Che do gia lap loi
+    bool giaLapLoi;
+
+    // Tim vi theo ma
+    shared_ptr<Vi> timVi(const string& ma) {
+
+        for (int i = 0; i < (int)danhSachVi.size(); i++) {
+
+            if (danhSachVi[i]->getMa() == ma) {
+                return danhSachVi[i];
+            }
+        }
+
+        return nullptr;
+    }
+
+    // Xu ly giao dich chung
+    void xuLyGiaoDich(shared_ptr<GiaoDich> gd) {
+
+        try {
+
+            // Thuc hien giao dich
+            gd->thucHien();
+
+            // Neu thanh cong thi luu vao lich su
+            lichSu.themGiaoDich(gd);
+
+            // Cap nhat tong tien du kien
+            tongDuKien += gd->bienDongHeThong();
+
+            cout << "\nGIAO DICH THANH CONG!\n";
+            cout << gd->moTa() << endl;
+
+        }
+        catch (const LoiNghiepVu& e) {
+
+            cout << "\nGIAO DICH THAT BAI!\n";
+            cout << "Ma loi: " << e.ma << endl;
+            cout << "Ly do: " << e.what() << endl;
+
+        }
+        catch (const exception& e) {
+
+            cout << "\nLoi he thong: "
+                 << e.what() << endl;
+        }
+    }
+
+public:
+
+    // Constructor
+    HeThongVi() {
+        demMaVi = 1;
+        tongDuKien = 0;
+        giaLapLoi = false;
+    }
+
+    // ==================================
+    // 1. HIEN THI DANH SACH VI
+    // ==================================
+
+    void hienThiDanhSachVi() {
+
+        if (danhSachVi.empty()) {
+            cout << "Chua co vi nao trong he thong!\n";
+            return;
+        }
+
+        cout << "\n========== DANH SACH VI ==========\n";
+
+        for (int i = 0; i < (int)danhSachVi.size(); i++) {
+
+            cout << "\nMa vi: "
+                 << danhSachVi[i]->getMa();
+
+            cout << "\nChu vi: "
+                 << danhSachVi[i]->getChu();
+
+            cout << "\nLoai vi: "
+                 << danhSachVi[i]->loai();
+
+            cout << "\nSo du: "
+                 << dinhDang(danhSachVi[i]->getSoDu());
+
+            cout << "\n----------------------------------\n";
+        }
+    }
+
+    // ==================================
+    // 2. TAO VI
+    // ==================================
+
+    void chucNangTaoVi() {
+
+        cout << "\n========== TAO VI MOI ==========\n";
+
+        cout << "1. Vi ca nhan\n";
+        cout << "2. Vi doanh nghiep\n";
+        cout << "3. Vi doanh nghiep lon\n";
+
+        int chon = docLuaChon("Chon loai vi: ", 1, 3);
+
+        string ten = docChuoi("Nhap ten chu vi: ");
+
+        // Tao ma vi tu dong
+        stringstream ss;
+        ss << "V" << demMaVi;
+
+        string ma = ss.str();
+
+        shared_ptr<Vi> viMoi;
+
+        if (chon == 1) {
+            viMoi = make_shared<ViCaNhan>(ma, ten);
+        }
+        else if (chon == 2) {
+            viMoi = make_shared<ViDoanhNghiep>(ma, ten);
+        }
+        else {
+            viMoi = make_shared<ViDoanhNghiepLon>(ma, ten);
+        }
+
+        danhSachVi.push_back(viMoi);
+
+        demMaVi++;
+
+        cout << "\nTao vi thanh cong!\n";
+        cout << "Ma vi: " << ma << endl;
+        cout << "Loai vi: " << viMoi->loai() << endl;
+    }
+
+    // ==================================
+    // 3. NAP TIEN
+    // ==================================
+
+    void chucNangNap() {
+
+        hienThiDanhSachVi();
+
+        if (danhSachVi.empty()) return;
+
+        string ma = docChuoi("Nhap ma vi can nap: ");
+
+        shared_ptr<Vi> vi = timVi(ma);
+
+        if (vi == nullptr) {
+            cout << "Khong tim thay vi!\n";
+            return;
+        }
+
+        cout << "\n1. Nap tien thong thuong\n";
+        cout << "2. Nap tien tu the gia lap\n";
+
+        int chon = docLuaChon("Lua chon: ", 1, 2);
+
+        long long tien = docSoTien("Nhap so tien can nap: ");
+
+        if (tien <= 0) {
+            cout << "So tien phai lon hon 0!\n";
+            return;
+        }
+
+        shared_ptr<GiaoDich> gd;
+
+        if (chon == 1) {
+
+            gd = GiaoDichFactory::taoNap(vi, tien);
+
+        }
+        else {
+
+            string maThe = docChuoi(
+                "Nhap ma the gia lap (TEST-1234): "
+            );
+
+            gd = GiaoDichFactory::taoNapTuThe(
+                vi, tien, maThe
+            );
+        }
+
+        xuLyGiaoDich(gd);
+    }
+
+    // ==================================
+    // 4. RUT TIEN
+    // ==================================
+
+    void chucNangRut() {
+
+        hienThiDanhSachVi();
+
+        if (danhSachVi.empty()) return;
+
+        string ma = docChuoi("Nhap ma vi can rut: ");
+
+        shared_ptr<Vi> vi = timVi(ma);
+
+        if (vi == nullptr) {
+            cout << "Khong tim thay vi!\n";
+            return;
+        }
+
+        long long tien = docSoTien("Nhap so tien can rut: ");
+
+        if (tien <= 0) {
+            cout << "So tien phai lon hon 0!\n";
+            return;
+        }
+
+        shared_ptr<GiaoDich> gd =
+            GiaoDichFactory::taoRut(vi, tien);
+
+        xuLyGiaoDich(gd);
+    }
+
+    // ==================================
+    // 5. CHUYEN TIEN
+    // ==================================
+
+    void chucNangChuyen() {
+
+        hienThiDanhSachVi();
+
+        if (danhSachVi.empty()) return;
+
+        string maNguon = docChuoi("Nhap ma vi nguon: ");
+
+        shared_ptr<Vi> nguon = timVi(maNguon);
+
+        if (nguon == nullptr) {
+            cout << "Khong tim thay vi nguon!\n";
+            return;
+        }
+
+        string maDich = docChuoi("Nhap ma vi dich: ");
+
+        shared_ptr<Vi> dich = timVi(maDich);
+
+        if (dich == nullptr) {
+            cout << "Khong tim thay vi dich!\n";
+            return;
+        }
+
+        if (nguon == dich) {
+            cout << "Khong the chuyen tien cho chinh minh!\n";
+            return;
+        }
+
+        long long tien = docSoTien("Nhap so tien can chuyen: ");
+
+        if (tien <= 0) {
+            cout << "So tien phai lon hon 0!\n";
+            return;
+        }
+
+        shared_ptr<GiaoDich> gd =
+            GiaoDichFactory::taoChuyen(
+                nguon,
+                dich,
+                tien,
+                giaLapLoi
+            );
+
+        xuLyGiaoDich(gd);
+    }
+
+    // ==================================
+    // 6. HOAN TAC GIAO DICH GAN NHAT
+    // ==================================
+
+    void chucNangHoanTac() {
+
+        try {
+
+            long long thayDoi = lichSu.hoanTacGanNhat();
+
+            tongDuKien += thayDoi;
+
+            cout << "\nHOAN TAC THANH CONG!\n";
+
+        }
+        catch (const LoiNghiepVu& e) {
+
+            cout << "\nKHONG THE HOAN TAC!\n";
+            cout << "Ma loi: " << e.ma << endl;
+            cout << "Ly do: " << e.what() << endl;
+
+        }
+        catch (const exception& e) {
+
+            cout << "\nLoi he thong: "
+                 << e.what() << endl;
+        }
+    }
+
+    // ==================================
+    // 7. XEM LICH SU
+    // ==================================
+
+    void chucNangXemLichSu() {
+
+        lichSu.hienThi();
+
+        cout << "\nSo giao dich co the hoan tac: "
+             << lichSu.soGiaoDichCoTheHoanTac()
+             << endl;
+    }
+
+    // ==================================
+    // 8. SAO KE
+    // ==================================
+
+    void chucNangSaoKe() {
+
+        hienThiDanhSachVi();
+
+        if (danhSachVi.empty()) return;
+
+        string ma = docChuoi("Nhap ma vi can sao ke: ");
+
+        shared_ptr<Vi> vi = timVi(ma);
+
+        if (vi == nullptr) {
+            cout << "Khong tim thay vi!\n";
+            return;
+        }
+
+        cout << "\n========== SAO KE VI ==========\n";
+
+        cout << "Ma vi: "
+             << vi->getMa() << endl;
+
+        cout << "Chu vi: "
+             << vi->getChu() << endl;
+
+        cout << "Loai vi: "
+             << vi->loai() << endl;
+
+        cout << "So du hien tai: "
+             << dinhDang(vi->getSoDu()) << endl;
+
+        cout << "Han muc ngay: "
+             << dinhDang(vi->hanMucNgay()) << endl;
+
+        cout << "Da su dung hom nay: "
+             << dinhDang(vi->getDaDung()) << endl;
+
+        cout << "Con lai hom nay: "
+             << dinhDang(
+                 vi->hanMucNgay() - vi->getDaDung()
+             ) << endl;
+
+        // Hien thi lich su giao dich cua vi
+        lichSu.hienThiTheoVi(ma);
+
+        cout << "\n================================\n";
+    }
+
+    // ==================================
+    // 9. DOI CHIEU TONG SO DU
+    // ==================================
+
+    void chucNangDoiChieu() {
+
+        long long tongThucTe = 0;
+
+        for (int i = 0; i < (int)danhSachVi.size(); i++) {
+
+            tongThucTe += danhSachVi[i]->getSoDu();
+        }
+
+        cout << "\n========== DOI CHIEU SO DU ==========\n";
+
+        cout << "Tong du kien: "
+             << dinhDang(tongDuKien) << endl;
+
+        cout << "Tong thuc te: "
+             << dinhDang(tongThucTe) << endl;
+
+        if (tongDuKien == tongThucTe) {
+
+            cout << "KET QUA: KHOP - KHONG CO SAI LECH!\n";
+
+        }
+        else {
+
+            cout << "CANH BAO: PHAT HIEN SAI LECH!\n";
+
+            cout << "Chenh lech: "
+                 << dinhDang(tongThucTe - tongDuKien)
+                 << endl;
+        }
+
+        cout << "=====================================\n";
+    }
+
+    // ==================================
+    // 10. SANG NGAY MOI
+    // ==================================
+
+    void chucNangSangNgayMoi() {
+
+        for (int i = 0; i < (int)danhSachVi.size(); i++) {
+
+            danhSachVi[i]->sangNgayMoi();
+        }
+
+        cout << "\nDa lam moi han muc cua tat ca cac vi!\n";
+    }
+
+    // ==================================
+    // 11. BAT / TAT LOI GIA LAP
+    // ==================================
+
+    void chucNangBatTatLoi() {
+
+        giaLapLoi = !giaLapLoi;
+
+        if (giaLapLoi) {
+
+            cout << "\nDA BAT CHE DO GIA LAP LOI!\n";
+
+        }
+        else {
+
+            cout << "\nDA TAT CHE DO GIA LAP LOI!\n";
+
+        }
+    }
+};
