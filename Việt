@@ -70,35 +70,7 @@ public:
 };
 
 
-// =======================
-// GIAO DICH NAP TIEN
-// =======================
-class Nap : public GiaoDich {
-public:
-    Nap(shared_ptr<Vi> vi, long long tien)
-        : GiaoDich(vi, nullptr, tien) {}
 
-    void thucHien() override {
-        viNguon->nhan(soTien);
-    }
-
-    void hoanTac() override {
-        viNguon->truKhongHanMuc(soTien);
-    }
-
-    string tenLoai() const override {
-        return "Nap";
-    }
-
-    string moTa() const override {
-        return "Nap " + dinhDang(soTien) +
-               " vao vi " + viNguon->getMa();
-    }
-
-    long long bienDongHeThong() const override {
-        return soTien;
-    }
-};
 
 
 // =======================
