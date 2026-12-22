@@ -106,4 +106,4 @@ Nếu lệch, hệ thống báo sai lệch.
 - Menu lặp bằng `do...while` cho đến khi chọn `0`.
 - Mỗi mục là một hàm riêng (`taoVi()`, `nap()`, `rut()`, `chuyen()`, `hoanTac()`, `xemLichSu()`, `saoKe()`). `main` chỉ gọi các hàm này.
 - Đọc dữ liệu bằng `getline` rồi chuyển đổi, hoặc dùng `cin.fail()`, `cin.clear()`, `cin.ignore()`. Nhập chữ, nhập rỗng hoặc nhập ngoài phạm vi đều báo lỗi và yêu cầu nhập lại.
-- Lỗi nghiệp vụ (thiếu số dư, vượt hạn mức, ví không tồn tại...) được báo bằng thông điệp rõ ràng, rồi chương trình quay lại menu.
+- Lỗi nghiệp vụ (thiếu số dư, vượt hạn mức, ví không tồn tại...) được báo bằng thông điệp rõ ràng, rồi chương trình quay lại .
