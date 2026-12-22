@@ -256,4 +256,34 @@ public:
     }
 };
 
+// =======================
+// FACTORY GIAO DICH
+// =======================
+class GiaoDichFactory {
+public:
+    static shared_ptr<GiaoDich> taoNap(
+        shared_ptr<Vi> vi, long long tien) {
+        return make_shared<Nap>(vi, tien);
+    }
+
+    static shared_ptr<GiaoDich> taoNapTuThe(
+        shared_ptr<Vi> vi, long long tien,
+        const string &the) {
+        return make_shared<NapTuThe>(vi, tien, the);
+    }
+
+    static shared_ptr<GiaoDich> taoRut(
+        shared_ptr<Vi> vi, long long tien) {
+        return make_shared<Rut>(vi, tien);
+    }
+
+    static shared_ptr<GiaoDich> taoChuyen(
+        shared_ptr<Vi> nguon, shared_ptr<Vi> dich,
+        long long tien, bool loi) {
+        return make_shared<Chuyen>(
+            nguon, dich, tien, loi
+        );
+    }
+};
+
 
